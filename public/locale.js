@@ -101,6 +101,6 @@ observer.observe(title, { subtree: true, childList: true, characterData: true })
 for (const name of ["fillText", "strokeText", "measureText"]) {
   const original = CanvasRenderingContext2D.prototype[name];
   CanvasRenderingContext2D.prototype[name] = function (value, ...args) {
-    return original.call(this, translate(value), ...args);
+    return original.call(this, this.canvas.translate ? translate(value) : value, ...args);
   };
 }

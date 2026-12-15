@@ -92,6 +92,16 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   await send("Network.setCacheDisabled", { cacheDisabled: true });
   await send("Storage.clearDataForOrigin", { origin, storageTypes: "local_storage,indexeddb" });
   await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    window.chatCanvasCalls = [];
+    for (const name of ["fillText", "measureText"]) {
+      const original = CanvasRenderingContext2D.prototype[name];
+      CanvasRenderingContext2D.prototype[name] = function (value, ...args) {
+        if (this.canvas.width === 512 && this.canvas.height === 512) window.chatCanvasCalls.push([name, value]);
+        return original.call(this, value, ...args);
+      };
+    }
+  ` });
   await send("Page.navigate", { url: `${origin}/` });
   await waitFor("document.querySelector('#app canvas')?.getContext('webgl2') && document.querySelector('[aria-label=\"Thử thách ngày\"]')");
   assert.equal(await evaluate("document.documentElement.lang"), "vi");
@@ -116,6 +126,19 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   await toggle();
   await waitFor("document.body.innerText.includes('Số cú tát')");
   assert.equal(await evaluate("localStorage.getItem('slaplab-language')"), "vi");
+
+  await evaluate(`document.querySelector('button[aria-label="Mọi đạo cụ"]').click()`);
+  await waitFor(`[...document.querySelectorAll('button')].some(b => b.textContent.includes('Đạo cụ tự tạo'))`);
+  await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('Đạo cụ tự tạo')).click()`);
+  await waitFor("document.querySelector('#prop-text')");
+  await evaluate(`(() => {
+    const input = document.querySelector('#prop-text');
+    input.value = 'Daily Challenge';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  })()`);
+  await waitFor(`window.chatCanvasCalls.some(([name, value]) => name === 'fillText' && value === 'Daily Challenge')`);
+  assert(await evaluate(`window.chatCanvasCalls.some(([name, value]) => name === 'measureText' && value === 'Daily Challenge')`));
+  assert.equal(await evaluate(`window.chatCanvasCalls.some(([, value]) => value === 'Thử thách ngày')`), false);
   assert.deepEqual([...external], []);
   assert.deepEqual(failed, []);
 });
