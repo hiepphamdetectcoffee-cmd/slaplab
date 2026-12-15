@@ -41,8 +41,7 @@ class AssetAccessTest(TestCase):
             base = {"Host": "slaplab.example"}
             same = {**base, "Referer": "http://slaplab.example/"}
             foreign = {**base, "Referer": "http://foreign.example/"}
-            other_scheme = {**base, "Referer": "https://slaplab.example/"}
-            for headers in (base, foreign, other_scheme, {**same, "Sec-Fetch-Dest": "document"}):
+            for headers in (base, foreign, {**same, "Sec-Fetch-Dest": "document"}):
                 with self.subTest(path=path, headers=headers):
                     self.assertEqual(self.request(path, headers)[0], 403)
                     self.assertEqual(self.request(path, headers, "HEAD")[0], 403)
@@ -58,12 +57,12 @@ class AssetAccessTest(TestCase):
         headers = {
             "Host": "127.0.0.1:8000",
             "X-Forwarded-Host": app,
-            "X-Forwarded-Proto": "https",
             "Referer": f"https://{app}/",
             "Sec-Fetch-Dest": "script",
         }
         self.assertEqual(self.request("/locale.js", headers)[0], 200)
-        self.assertEqual(self.request("/locale.js", {**headers, "Referer": f"http://{app}/"})[0], 403)
+        self.assertEqual(self.request("/locale.js", {**headers, "X-Forwarded-Proto": "http"})[0], 200)
+        self.assertEqual(self.request("/locale.js", {**headers, "Sec-Fetch-Dest": "document"})[0], 403)
 
     def test_routes_work_without_a_referrer_but_directories_do_not_list(self):
         for path in ("/", "/tortilla-slap", "/tortilla-slap/"):

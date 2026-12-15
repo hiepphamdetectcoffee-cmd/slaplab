@@ -27,12 +27,9 @@ class GameHandler(SimpleHTTPRequestHandler):
         except ValueError:
             return False
         proxy_host = self.headers.get("X-Forwarded-Host", "").split(",")[0].strip()
-        proxy_scheme = self.headers.get("X-Forwarded-Proto", "").split(",")[0].strip()
         host = proxy_host or self.headers.get("Host", "")
         return (
-            referrer.scheme in {"http", "https"}
-            and referrer.scheme == (proxy_scheme or "http")
-            and bool(host)
+            bool(host)
             and referrer.username is None
             and referrer.netloc.lower() == host.lower()
         )
