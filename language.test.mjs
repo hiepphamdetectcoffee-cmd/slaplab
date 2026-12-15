@@ -104,6 +104,15 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   ` });
   await send("Page.navigate", { url: `${origin}/` });
   await waitFor("document.querySelector('#app canvas')?.getContext('webgl2') && document.querySelector('[aria-label=\"Thử thách ngày\"]')");
+  await waitFor(`(() => {
+    const stage = document.querySelector('#app canvas');
+    const probe = document.createElement('canvas');
+    probe.width = probe.height = 16;
+    const ctx = probe.getContext('2d');
+    ctx.drawImage(stage, 0, 0, 16, 16);
+    const data = ctx.getImageData(6, 4, 4, 6).data;
+    return data.some((value, index) => index % 4 === 0 && value > data[index + 1] + 18);
+  })()`);
   assert.equal(await evaluate("document.documentElement.lang"), "vi");
   assert.equal(await evaluate("document.querySelector('#slaplab-signature').innerText"), "Bản sao bởi Hiep Pham");
   await capture("vn");
