@@ -140,9 +140,9 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   assert(await evaluate(`(() => {
     const modal = document.querySelector('button[aria-label="Close share modal"]').parentElement.parentElement;
     const buttons = [...modal.querySelectorAll("button")];
-    return ["Card", "Roast", "Challenge Link", "Post", "Share"].every(label =>
+    return ["Card", "Roast", "Challenge Link", "Share"].every(label =>
       buttons.some(button => button.textContent.trim().endsWith(label))
-    ) && !buttons.some(button => /download|copy image|export|clip/i.test(button.textContent))
+    ) && !buttons.some(button => /download|copy image|export|clip|^post/i.test(button.textContent.trim()))
       && !modal.querySelector("a[download], video");
   })()`));
   assert(await evaluate(`["#app canvas", 'img[alt="Slap Card"]'].every(selector =>
@@ -162,6 +162,10 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
     [...buttons].find(button => button.textContent.trim() === "Roast").click();
   })()`);
   await waitFor("document.querySelector('#roast-to')");
+  assert.deepEqual(await evaluate(`[...document.querySelector('button[aria-label="Close share modal"]')
+    .parentElement.parentElement.querySelectorAll("button")].map(button => button.textContent.trim()).filter(Boolean)`),
+  ["Card", "Roast", "Copy Roast Link"]);
+  assert.equal(await evaluate(`!!document.querySelector('a[href*="x.com/"], a[href*="twitter.com/"], a[href*="t.co/"], meta[name^="twitter:"]')`), false);
   await evaluate(`[...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Copy Roast Link").click()`);
   const { shared, copied } = await evaluate("({ shared: sharedPayloads, copied: copiedLinks })");
   assert.equal(copied.length, 2);
@@ -169,8 +173,21 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   assert.equal(shared[0].url, copied[0]);
   assert.equal("files" in shared[0], false);
   assert.equal(new URL(copied[1]).searchParams.get("to"), "Friend");
+  await evaluate(`localStorage.setItem("slaplab_daily_v1", JSON.stringify({
+    dateKey: new Date().toISOString().slice(0, 10), passed: true,
+    scoreLabel: "100 MPH", attempts: 1, streak: 0, emojiStrip: "👏"
+  }))`);
   await send("Page.reload", { ignoreCache: true });
   await waitFor("document.documentElement.lang === 'en' && document.querySelector('[aria-label=\"Daily Challenge\"]')");
+  await press("d", "KeyD");
+  await waitFor("document.body.innerText.includes('Copy Daily Scorecard')");
+  assert.equal(await evaluate("document.body.innerText.includes('Post Result')"), false);
+  await evaluate(`(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async score => { window.dailyScore = score; } } });
+    [...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Copy Daily Scorecard").click();
+  })()`);
+  assert.match(await waitFor("window.dailyScore"), /100 MPH/);
+  await press("Escape", "Escape");
   await toggle();
   await waitFor("document.body.innerText.includes('Số cú tát')");
   assert.equal(await evaluate("localStorage.getItem('slaplab-language')"), "vi");

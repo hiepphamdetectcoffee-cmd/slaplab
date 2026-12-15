@@ -2,7 +2,7 @@
 
 **Copy by Hiep Pham.**
 
-Standalone browser game based on [SlapLab](https://slaplab.fun/) by [@hijaidev](https://x.com/hijaidev).
+Standalone browser game based on [SlapLab](https://slaplab.fun/) by Jaidev.
 
 No upstream redistribution license was found for the SlapLab game code or original assets. The upstream site makes the game free to play; it does not state that redistribution is licensed. Third-party notices in the original bundles are retained and apply to their respective components.
 
