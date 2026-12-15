@@ -1,3 +1,4 @@
+/* SlapLab copy by Hiep Pham. */
 #slaplab-language {
   position: fixed;
   z-index: 35;
@@ -11,6 +12,21 @@
   color: #f4f4f5;
   font: 600 .72rem/1.1 system-ui, sans-serif;
   cursor: pointer;
+}
+
+#slaplab-signature {
+  position: fixed;
+  left: 50%;
+  bottom: .4rem;
+  z-index: 35;
+  transform: translateX(-50%);
+  color: #e4e4e7;
+  background: #18181bd9;
+  border-radius: .35rem;
+  padding: .16rem .4rem;
+  font: 600 .68rem/1.1 system-ui, sans-serif;
+  pointer-events: none;
+  white-space: nowrap;
 }
 
 #slaplab-language:hover,
@@ -30,5 +46,9 @@
     top: 4.45rem;
     left: .75rem;
     transform: none;
+  }
+
+  #slaplab-signature {
+    bottom: max(.35rem, env(safe-area-inset-bottom));
   }
 }

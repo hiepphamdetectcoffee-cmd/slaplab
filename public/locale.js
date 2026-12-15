@@ -1,3 +1,4 @@
+// SlapLab copy by Hiep Pham.
 import { vietnamese } from "./vi.js";
 
 const storageKey = "slaplab-language";
@@ -68,11 +69,14 @@ function visit(node) {
 const app = document.getElementById("app");
 const title = document.querySelector("title");
 const switcher = document.createElement("button");
+const signature = document.createElement("span");
+signature.id = "slaplab-signature";
 switcher.id = "slaplab-language";
 switcher.type = "button";
 function renderLanguage() {
   document.documentElement.lang = language;
   switcher.textContent = language === "vi" ? "VI / EN" : "EN / VI";
+  signature.textContent = translate("Copy by Hiep Pham");
   const label = language === "vi" ? "Chuyển sang tiếng Anh" : "Switch to Vietnamese";
   switcher.setAttribute("aria-label", label);
   switcher.title = label;
@@ -85,8 +89,16 @@ switcher.addEventListener("click", () => {
   try { localStorage.setItem(storageKey, language); } catch {}
   renderLanguage();
 });
-if (new URLSearchParams(location.search).get("obs") !== "1") document.body.append(switcher);
+if (new URLSearchParams(location.search).get("obs") !== "1") {
+  document.body.append(switcher, signature);
+}
 renderLanguage();
+
+for (const event of ["contextmenu", "dragstart"]) {
+  app.addEventListener(event, (e) => {
+    if (e.target.closest("img, canvas, video")) e.preventDefault();
+  });
+}
 
 const observer = new MutationObserver((changes) => {
   for (const change of changes) {
