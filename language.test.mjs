@@ -104,7 +104,17 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   ` });
   await send("Page.navigate", { url: `${origin}/` });
   await waitFor("document.querySelector('#app canvas')?.getContext('webgl2') && document.querySelector('[aria-label=\"Thử thách ngày\"]')");
+  await waitFor(`(() => {
+    const stage = document.querySelector('#app canvas');
+    const probe = document.createElement('canvas');
+    probe.width = probe.height = 16;
+    const ctx = probe.getContext('2d');
+    ctx.drawImage(stage, 0, 0, 16, 16);
+    const data = ctx.getImageData(6, 4, 4, 6).data;
+    return data.some((value, index) => index % 4 === 0 && value > data[index + 1] + 18);
+  })()`);
   assert.equal(await evaluate("document.documentElement.lang"), "vi");
+  assert.equal(await evaluate("document.querySelector('#slaplab-signature').innerText"), "Bản sao bởi Hiep Pham");
   await capture("vn");
 
   await press("d", "KeyD");
@@ -118,9 +128,47 @@ test("Vietnamese default, live EN switch, offline game keys and persistence", { 
   await waitFor("document.documentElement.lang === 'en' && document.querySelector('[aria-label=\"Daily Challenge\"]')");
   assert.equal(await evaluate("window.gameCanvas === document.querySelector('#app canvas')"), true);
   assert.equal(await evaluate("localStorage.getItem('slaplab-language')"), "en");
+  assert.equal(await evaluate("document.querySelector('#slaplab-signature').innerText"), "Copy by Hiep Pham");
   await capture("en");
   await press(" ", "Space");
   await waitFor("/Slaps\\s+[1-9]\\d*/.test(document.querySelector('section[aria-label=Score]').innerText)");
+  await evaluate(`(() => {
+    const controls = document.querySelector('[aria-label="Sound and sharing"]');
+    [...controls.querySelectorAll("button")].at(-1).click();
+  })()`);
+  await waitFor("document.querySelector('img[alt=\"Slap Card\"]')?.complete");
+  assert(await evaluate(`(() => {
+    const modal = document.querySelector('button[aria-label="Close share modal"]').parentElement.parentElement;
+    const buttons = [...modal.querySelectorAll("button")];
+    return ["Card", "Roast", "Challenge Link", "Post", "Share"].every(label =>
+      buttons.some(button => button.textContent.trim().endsWith(label))
+    ) && !buttons.some(button => /download|copy image|export|clip/i.test(button.textContent))
+      && !modal.querySelector("a[download], video");
+  })()`));
+  assert(await evaluate(`["#app canvas", 'img[alt="Slap Card"]'].every(selector =>
+    ["contextmenu", "dragstart"].every(type =>
+      !document.querySelector(selector).dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))
+    )
+  )`));
+  await evaluate(`(() => {
+    window.sharedPayloads = [];
+    window.copiedLinks = [];
+    Object.defineProperty(navigator, "share", { value: async payload => window.sharedPayloads.push(payload) });
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async url => window.copiedLinks.push(url) } });
+    const modal = document.querySelector('button[aria-label="Close share modal"]').parentElement.parentElement;
+    const buttons = modal.querySelectorAll("button");
+    [...buttons].find(button => button.textContent.trim() === "Challenge Link").click();
+    [...buttons].find(button => button.textContent.trim() === "Share").click();
+    [...buttons].find(button => button.textContent.trim() === "Roast").click();
+  })()`);
+  await waitFor("document.querySelector('#roast-to')");
+  await evaluate(`[...document.querySelectorAll("button")].find(button => button.textContent.trim() === "Copy Roast Link").click()`);
+  const { shared, copied } = await evaluate("({ shared: sharedPayloads, copied: copiedLinks })");
+  assert.equal(copied.length, 2);
+  assert.equal(shared.length, 1);
+  assert.equal(shared[0].url, copied[0]);
+  assert.equal("files" in shared[0], false);
+  assert.equal(new URL(copied[1]).searchParams.get("to"), "Friend");
   await send("Page.reload", { ignoreCache: true });
   await waitFor("document.documentElement.lang === 'en' && document.querySelector('[aria-label=\"Daily Challenge\"]')");
   await toggle();
